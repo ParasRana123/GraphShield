@@ -1,0 +1,5 @@
+model,random_pr_auc,random_f1,temporal_pr_auc,temporal_f1,pr_auc_drop,f1_drop
+Logistic Regression,0.8046,0.7984,0.2441,0.308,0.5605,0.4904
+Random Forest,0.9778,0.9373,0.7888,0.76,0.189,0.1773
+XGBoost,0.9835,0.9533,0.642,0.6286,0.3415,0.3247
+LightGBM,0.9842,0.953,0.8,0.7777,0.1842,0.1753
