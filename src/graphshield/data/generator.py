@@ -188,6 +188,13 @@ def generate_transaction_network(
     legit_steps = rng.integers(0, time_steps, size=n_legit_txs)
     legit_channels = rng.choice(CHANNELS, size=n_legit_txs, p=[0.30, 0.08, 0.34, 0.25, 0.03])
 
+    hour_weights = np.array(
+        [1, 1, 1, 1, 1, 2, 3, 5, 7, 8, 8, 8, 7, 7, 7, 6, 6, 5, 5, 4, 3, 2, 2, 1],
+        dtype=float,
+    )
+    hour_probs = hour_weights / hour_weights.sum()
+    legit_hours = rng.choice(np.arange(24), size=n_legit_txs, p=hour_probs)
+
     for i in range(n_legit_txs):
         s = int(srcs[i])
         d = int(dsts[i])
@@ -201,7 +208,7 @@ def generate_transaction_network(
         ch = str(legit_channels[i])
         mer = str(rng.choice(merchant_ids)) if ch == "CARD" else ""
         # Slight daytime bias for legitimate traffic
-        hr = int(rng.choice(np.arange(24), p=np.array([1,1,1,1,1,2,3,5,7,8,8,8,7,7,7,6,6,5,5,4,3,2,2,1], dtype=float) / 100.0))
+        hr = int(legit_hours[i])
         add_tx(
             src=s,
             dst=d,
