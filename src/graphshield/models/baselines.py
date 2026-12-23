@@ -7,6 +7,10 @@ from typing import Any
 
 import numpy as np
 from lightgbm import LGBMClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 from xgboost import XGBClassifier
 
 
@@ -118,5 +122,93 @@ def train_lightgbm_baseline(
         model=model,
         val_probs=all_probs[val_idx],
         test_probs=all_probs[test_idx],
+        all_probs=all_probs,
+    )
+
+
+def train_logistic_regression_baseline(
+    X_all: np.ndarray,
+    y: np.ndarray,
+    train_idx: np.ndarray,
+    val_idx: np.ndarray,
+    test_idx: np.ndarray,
+    feature_set: str = "tabular",
+    params: dict[str, Any] | None = None,
+    seed: int = 42,
+) -> BaselineResult:
+    """Train a class-balanced Logistic Regression baseline with train-only scaling."""
+    cfg = params or {}
+    model = Pipeline(
+        [
+            ("scaler", StandardScaler()),
+            (
+                "clf",
+                LogisticRegression(
+                    C=float(cfg.get("C", 1.0)),
+                    max_iter=int(cfg.get("max_iter", 500)),
+                    class_weight="balanced",
+                    solver="lbfgs",
+                    random_state=seed,
+                ),
+            ),
+        ]
+    )
+    model.fit(X_all[train_idx], y[train_idx])
+
+    val_probs = model.predict_proba(X_all[val_idx])[:, 1]
+    test_probs = model.predict_proba(X_all[test_idx])[:, 1]
+    all_probs = np.zeros(len(X_all), dtype=np.float64)
+    all_probs[train_idx] = model.predict_proba(X_all[train_idx])[:, 1]
+    all_probs[val_idx] = val_probs
+    all_probs[test_idx] = test_probs
+
+    name = f"Logistic Regression ({'Graph' if feature_set == 'graph_enriched' else 'Tabular'})"
+    return BaselineResult(
+        name=name,
+        feature_set=feature_set,
+        model=model,
+        val_probs=val_probs,
+        test_probs=test_probs,
+        all_probs=all_probs,
+    )
+
+
+def train_random_forest_baseline(
+    X_all: np.ndarray,
+    y: np.ndarray,
+    train_idx: np.ndarray,
+    val_idx: np.ndarray,
+    test_idx: np.ndarray,
+    feature_set: str = "tabular",
+    params: dict[str, Any] | None = None,
+    seed: int = 42,
+) -> BaselineResult:
+    """Train a class-balanced Random Forest baseline."""
+    cfg = params or {}
+    model = RandomForestClassifier(
+        n_estimators=int(cfg.get("n_estimators", 250)),
+        max_depth=cfg.get("max_depth", 16),
+        min_samples_leaf=int(cfg.get("min_samples_leaf", 2)),
+        max_features=cfg.get("max_features", "sqrt"),
+        class_weight="balanced_subsample",
+        random_state=seed,
+        n_jobs=-1,
+    )
+    model.fit(X_all[train_idx], y[train_idx])
+
+    val_probs = model.predict_proba(X_all[val_idx])[:, 1]
+    test_probs = model.predict_proba(X_all[test_idx])[:, 1]
+    all_probs = np.zeros(len(X_all), dtype=np.float64)
+    all_probs[train_idx] = model.predict_proba(X_all[train_idx])[:, 1]
+    all_probs[val_idx] = val_probs
+    all_probs[test_idx] = test_probs
+
+    name = f"Random Forest ({'Graph' if feature_set == 'graph_enriched' else 'Tabular'})"
+    return BaselineResult(
+        name=name,
+        feature_set=feature_set,
+        model=model,
+        val_probs=val_probs,
+        test_probs=test_probs,
         all_probs=all_probs,
     )
