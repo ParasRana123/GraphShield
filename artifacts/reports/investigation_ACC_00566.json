@@ -1,0 +1,191 @@
+{
+  "account_id": "ACC_00566",
+  "query": "Investigate suspicious structuring, laundering cycles, and shared device/IP activity for ACC_00566.",
+  "risk_score": 99.62,
+  "risk_tier": "CRITICAL",
+  "grounding_rate": 1.0,
+  "synthesis_mode": "deterministic_grounded",
+  "subgraph_nodes": 42,
+  "subgraph_edges": 43,
+  "motifs": [
+    {
+      "motif_type": "HIGH_RISK_COUNTERPARTIES",
+      "severity": "HIGH",
+      "score": 0.988,
+      "summary": "Connected within 2 hops to 7 elevated-risk account(s) (top risk score: 0.99).",
+      "citations": [
+        "ACC_01522",
+        "ACC_01716",
+        "ACC_00356",
+        "ACC_02731",
+        "ACC_00335",
+        "ACC_00119"
+      ]
+    },
+    {
+      "motif_type": "CIRCULAR_LAUNDERING_CYCLE",
+      "severity": "CRITICAL",
+      "score": 0.85,
+      "summary": "Detected 2 directed cycle(s) returning funds to ACC_00566 (e.g., ACC_01522 -> ACC_00356 -> ACC_00566 -> ACC_01716 -> ACC_01522).",
+      "citations": [
+        "ACC_00356",
+        "ACC_00566",
+        "ACC_01522",
+        "ACC_01716"
+      ]
+    },
+    {
+      "motif_type": "STRUCTURING_SMURFING",
+      "severity": "HIGH",
+      "score": 0.69,
+      "summary": "Observed 2 transactions structured just below the $10,000 reporting threshold totaling $17,237.48.",
+      "citations": [
+        "TX_016181",
+        "TX_016182"
+      ]
+    },
+    {
+      "motif_type": "RAPID_LAYERING_PASS_THROUGH",
+      "severity": "MEDIUM",
+      "score": 0.52,
+      "summary": "Identified 1 rapid pass-through pair(s) forwarding 75%-105% of inbound funds within 1 time step.",
+      "citations": [
+        "TX_016181",
+        "TX_016182"
+      ]
+    },
+    {
+      "motif_type": "SHARED_DEVICE_CLUSTER",
+      "severity": "MEDIUM",
+      "score": 0.5,
+      "summary": "Device DEV_00566 (iOS) is shared with 2 other account(s).",
+      "citations": [
+        "DEV_00566",
+        "ACC_01766",
+        "ACC_02966"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV_001",
+      "category": "MOTIF",
+      "text": "[HIGH_RISK_COUNTERPARTIES | HIGH] Connected within 2 hops to 7 elevated-risk account(s) (top risk score: 0.99).",
+      "citations": [
+        "ACC_01522",
+        "ACC_01716",
+        "ACC_00356",
+        "ACC_02731",
+        "ACC_00335",
+        "ACC_00119"
+      ],
+      "combined_score": 0.7161
+    },
+    {
+      "evidence_id": "EV_002",
+      "category": "MOTIF",
+      "text": "[CIRCULAR_LAUNDERING_CYCLE | CRITICAL] Detected 2 directed cycle(s) returning funds to ACC_00566 (e.g., ACC_01522 -> ACC_00356 -> ACC_00566 -> ACC_01716 -> ACC_01522).",
+      "citations": [
+        "ACC_00356",
+        "ACC_00566",
+        "ACC_01522",
+        "ACC_01716"
+      ],
+      "combined_score": 0.6917
+    },
+    {
+      "evidence_id": "EV_006",
+      "category": "TRANSACTION",
+      "text": "TX_016181: IN $8,922.08 via WIRE (from ACC_00356) at step 6 (02:00).",
+      "citations": [
+        "TX_016181",
+        "ACC_00356"
+      ],
+      "combined_score": 0.648
+    },
+    {
+      "evidence_id": "EV_007",
+      "category": "TRANSACTION",
+      "text": "TX_016182: OUT $8,315.40 via WIRE (to ACC_01716) at step 7 (00:00).",
+      "citations": [
+        "TX_016182",
+        "ACC_01716"
+      ],
+      "combined_score": 0.648
+    },
+    {
+      "evidence_id": "EV_013",
+      "category": "ACCOUNT_RISK",
+      "text": "Neighbor account ACC_01522 (BUSINESS, KYC tier 1) carries risk score 0.99.",
+      "citations": [
+        "ACC_01522"
+      ],
+      "combined_score": 0.6455
+    },
+    {
+      "evidence_id": "EV_010",
+      "category": "ACCOUNT_RISK",
+      "text": "Neighbor account ACC_01716 (PERSONAL, KYC tier 2) carries risk score 0.99.",
+      "citations": [
+        "ACC_01716"
+      ],
+      "combined_score": 0.6454
+    },
+    {
+      "evidence_id": "EV_015",
+      "category": "ACCOUNT_RISK",
+      "text": "Neighbor account ACC_00356 (BUSINESS, KYC tier 1) carries risk score 0.99.",
+      "citations": [
+        "ACC_00356"
+      ],
+      "combined_score": 0.6449
+    },
+    {
+      "evidence_id": "EV_014",
+      "category": "ACCOUNT_RISK",
+      "text": "Neighbor account ACC_02731 (PERSONAL, KYC tier 1) carries risk score 0.99.",
+      "citations": [
+        "ACC_02731"
+      ],
+      "combined_score": 0.6441
+    },
+    {
+      "evidence_id": "EV_012",
+      "category": "ACCOUNT_RISK",
+      "text": "Neighbor account ACC_00335 (PERSONAL, KYC tier 1) carries risk score 0.98.",
+      "citations": [
+        "ACC_00335"
+      ],
+      "combined_score": 0.6397
+    },
+    {
+      "evidence_id": "EV_009",
+      "category": "ACCOUNT_RISK",
+      "text": "Neighbor account ACC_00119 (PERSONAL, KYC tier 2) carries risk score 0.97.",
+      "citations": [
+        "ACC_00119"
+      ],
+      "combined_score": 0.6347
+    },
+    {
+      "evidence_id": "EV_011",
+      "category": "ACCOUNT_RISK",
+      "text": "Neighbor account ACC_02966 (PERSONAL, KYC tier 3) carries risk score 0.94.",
+      "citations": [
+        "ACC_02966"
+      ],
+      "combined_score": 0.6214
+    },
+    {
+      "evidence_id": "EV_003",
+      "category": "MOTIF",
+      "text": "[STRUCTURING_SMURFING | HIGH] Observed 2 transactions structured just below the $10,000 reporting threshold totaling $17,237.48.",
+      "citations": [
+        "TX_016181",
+        "TX_016182"
+      ],
+      "combined_score": 0.6196
+    }
+  ],
+  "markdown_report": "# GraphShield Fraud Investigation Report: `ACC_00566`\n\n- **Analyst Query:** Investigate suspicious structuring, laundering cycles, and shared device/IP activity for ACC_00566.\n- **Composite Risk Score:** **99.6 / 100** (`CRITICAL`)\n- **Model Probabilities:** GNN=`1.000` | GBDT=`0.998` | Ensemble=`0.999`\n- **Account Profile:** Type=`BUSINESS`, KYC Tier=`1`, Age=`93d`, Country=`UK`\n\n## Executive Assessment\n`ACC_00566` is flagged at **CRITICAL** risk driven by 5 structural graph motif(s): **HIGH_RISK_COUNTERPARTIES, CIRCULAR_LAUNDERING_CYCLE, STRUCTURING_SMURFING**. Immediate review of cited counterparties and transactions is recommended.\n\n## Detected Fraud Motifs\n- **[HIGH] HIGH_RISK_COUNTERPARTIES** (score=0.99): Connected within 2 hops to 7 elevated-risk account(s) (top risk score: 0.99). *Citations:* `ACC_01522`, `ACC_01716`, `ACC_00356`, `ACC_02731`, `ACC_00335`, `ACC_00119`\n- **[CRITICAL] CIRCULAR_LAUNDERING_CYCLE** (score=0.85): Detected 2 directed cycle(s) returning funds to ACC_00566 (e.g., ACC_01522 -> ACC_00356 -> ACC_00566 -> ACC_01716 -> ACC_01522). *Citations:* `ACC_00356`, `ACC_00566`, `ACC_01522`, `ACC_01716`\n- **[HIGH] STRUCTURING_SMURFING** (score=0.69): Observed 2 transactions structured just below the $10,000 reporting threshold totaling $17,237.48. *Citations:* `TX_016181`, `TX_016182`\n- **[MEDIUM] RAPID_LAYERING_PASS_THROUGH** (score=0.52): Identified 1 rapid pass-through pair(s) forwarding 75%-105% of inbound funds within 1 time step. *Citations:* `TX_016181`, `TX_016182`\n- **[MEDIUM] SHARED_DEVICE_CLUSTER** (score=0.50): Device DEV_00566 (iOS) is shared with 2 other account(s). *Citations:* `DEV_00566`, `ACC_01766`, `ACC_02966`\n\n## Grounded Evidence Ledger\n- `EV_001` **MOTIF** (rel=0.72): [HIGH_RISK_COUNTERPARTIES | HIGH] Connected within 2 hops to 7 elevated-risk account(s) (top risk score: 0.99). *(Refs: `ACC_01522`, `ACC_01716`, `ACC_00356`, `ACC_02731`, `ACC_00335`, `ACC_00119`)*\n- `EV_002` **MOTIF** (rel=0.69): [CIRCULAR_LAUNDERING_CYCLE | CRITICAL] Detected 2 directed cycle(s) returning funds to ACC_00566 (e.g., ACC_01522 -> ACC_00356 -> ACC_00566 -> ACC_01716 -> ACC_01522). *(Refs: `ACC_00356`, `ACC_00566`, `ACC_01522`, `ACC_01716`)*\n- `EV_006` **TRANSACTION** (rel=0.65): TX_016181: IN $8,922.08 via WIRE (from ACC_00356) at step 6 (02:00). *(Refs: `TX_016181`, `ACC_00356`)*\n- `EV_007` **TRANSACTION** (rel=0.65): TX_016182: OUT $8,315.40 via WIRE (to ACC_01716) at step 7 (00:00). *(Refs: `TX_016182`, `ACC_01716`)*\n- `EV_013` **ACCOUNT_RISK** (rel=0.65): Neighbor account ACC_01522 (BUSINESS, KYC tier 1) carries risk score 0.99. *(Refs: `ACC_01522`)*\n- `EV_010` **ACCOUNT_RISK** (rel=0.65): Neighbor account ACC_01716 (PERSONAL, KYC tier 2) carries risk score 0.99. *(Refs: `ACC_01716`)*\n- `EV_015` **ACCOUNT_RISK** (rel=0.64): Neighbor account ACC_00356 (BUSINESS, KYC tier 1) carries risk score 0.99. *(Refs: `ACC_00356`)*\n- `EV_014` **ACCOUNT_RISK** (rel=0.64): Neighbor account ACC_02731 (PERSONAL, KYC tier 1) carries risk score 0.99. *(Refs: `ACC_02731`)*\n- `EV_012` **ACCOUNT_RISK** (rel=0.64): Neighbor account ACC_00335 (PERSONAL, KYC tier 1) carries risk score 0.98. *(Refs: `ACC_00335`)*\n- `EV_009` **ACCOUNT_RISK** (rel=0.63): Neighbor account ACC_00119 (PERSONAL, KYC tier 2) carries risk score 0.97. *(Refs: `ACC_00119`)*\n- `EV_011` **ACCOUNT_RISK** (rel=0.62): Neighbor account ACC_02966 (PERSONAL, KYC tier 3) carries risk score 0.94. *(Refs: `ACC_02966`)*\n- `EV_003` **MOTIF** (rel=0.62): [STRUCTURING_SMURFING | HIGH] Observed 2 transactions structured just below the $10,000 reporting threshold totaling $17,237.48. *(Refs: `TX_016181`, `TX_016182`)*\n\n## Recommended Actions\n1. Place temporary outbound hold pending Enhanced Due Diligence (EDD).\n2. Escalate ring entities and cited transactions for SAR filing review.\n3. Freeze shared emulator/VPN-linked mule accounts pending KYC reverification.\n"
+}
