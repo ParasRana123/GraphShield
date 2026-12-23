@@ -5,7 +5,7 @@
 ![XGBoost](https://img.shields.io/badge/XGBoost%20%26%20LightGBM-Benchmarked-059669)
 ![Neo4j](https://img.shields.io/badge/Neo4j-Knowledge%20Graph-008CC1?logo=neo4j&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Serving-009688?logo=fastapi&logoColor=white)
-![Tests](https://img.shields.io/badge/pytest-10%20passed-22C55E)
+![Tests](https://img.shields.io/badge/pytest-12%20passed-22C55E)
 
 **GraphShield** is an end-to-end, graph-based financial fraud detection and investigation system combining **Graph Neural Networks (GCN, GATv2, GraphSAGE)**, **gradient-boosted baselines (XGBoost, LightGBM)**, a **Neo4j Transaction Knowledge Graph** (with an in-memory NetworkX mirror), an **evidence-grounded GraphRAG investigator**, and a **low-latency FastAPI risk-scoring service**.
 
@@ -58,7 +58,109 @@ flowchart LR
 
 ---
 
-## Real Benchmark Results
+## Real-World Dataset Benchmark: Elliptic Bitcoin (203,769 Nodes)
+
+GraphShield includes a full 6-experiment evaluation suite on the **real-world Elliptic Bitcoin transaction dataset** (Weber et al., *Anti-Money Laundering in Bitcoin*, arXiv:1908.02591), downloaded automatically from the official PyG mirror (`https://data.pyg.org/datasets/elliptic`, identical schema to the [Kaggle Elliptic Data Set](https://www.kaggle.com/datasets/ellipticco/elliptic-data-set)):
+
+- **203,769** Bitcoin transaction nodes across **49 discrete time steps**
+- **234,355** directed payment-flow edges (`468,710` bidirectional message-passing edges)
+- **46,564** labeled nodes (`4,545` illicit, `42,019` licit) + `157,205` unknown
+- **Leak-free temporal split:** Train `t=1..30` (`26,905` nodes, `10.98%` illicit) → Val `t=31..34` (`2,989`, `17.00%`) → Future Test `t=35..49` (`16,670`, **`6.50%` illicit**)
+- **Feature engineering:** 93 local transaction features + 72 Elliptic 1-hop aggregated features + **20 vectorized GraphShield structural features** (in/out/total degree, log degrees, degree balance, source/sink flags, forward/reverse PageRank, sparse clustering coefficient, neighbor degree & L2-norm stats, time-step activity context) = **185 features**
+
+### Experiment 1 — Baseline Comparison (Traditional ML vs. GNN)
+
+| Model | Family | PR-AUC | ROC-AUC | Precision | Recall | F1 | Recall@1%FPR | Train (s) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **LightGBM** | Traditional ML | **0.8000** | **0.9348** | 0.8340 | 0.7285 | 0.7777 | 0.7285 | 16.1 |
+| Random Forest | Traditional ML | 0.7888 | 0.9302 | 0.7966 | 0.7267 | 0.7600 | 0.7239 | 12.8 |
+| **GraphShield Hybrid** | Hybrid | 0.7846 | 0.9174 | **0.9264** | 0.7202 | **0.8104** | **0.7295** | — |
+| XGBoost | Traditional ML | 0.6420 | 0.8899 | 0.5507 | **0.7322** | 0.6286 | 0.4201 | 2.6 |
+| **GATv2** | GNN | 0.5385 | 0.8799 | 0.5795 | 0.4746 | 0.5218 | 0.3555 | 203.1 |
+| GCN | GNN | 0.4981 | 0.8838 | 0.4733 | 0.5309 | 0.5004 | 0.3149 | 130.3 |
+| GraphSAGE | GNN | 0.4562 | 0.8828 | 0.5429 | 0.4386 | 0.4852 | 0.2705 | 228.3 |
+| Logistic Regression | Traditional ML | 0.2441 | 0.8560 | 0.1953 | 0.7285 | 0.3080 | 0.0102 | 3.2 |
+
+> Combining GNNs and GBDTs (**GraphShield Hybrid**) achieves the **highest F1 (`0.8104`), highest Precision (`0.9264`), and highest Recall@1%FPR (`0.7295`)** on unseen future Bitcoin transactions.
+
+![Elliptic Baselines](artifacts/elliptic/plots/elliptic_baseline_comparison.png)
+![Elliptic PR Curves](artifacts/elliptic/plots/elliptic_pr_curves.png)
+
+### Experiment 2 — Ablation Study (Contribution of Graph Features)
+
+| Model | Local (93) | Local + Eng. Graph (113) | Elliptic All (165) | Full (185) | Max Δ PR-AUC vs Local |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **LightGBM** | 0.7527 | 0.7803 (`+0.0276`) | 0.7596 (`+0.0069`) | **0.8000** | **`+0.0473`** (`+0.0677` F1) |
+| **Random Forest** | 0.7803 | 0.7796 (`-0.0007`) | **0.7890** (`+0.0087`) | 0.7888 | **`+0.0087`** |
+| **Logistic Regression** | 0.2023 | **0.3335** (`+0.1312`) | 0.2118 (`+0.0095`) | 0.2441 | **`+0.1312`** |
+| **XGBoost** | 0.7673 | 0.7374 (`-0.0299`) | **0.7749** (`+0.0076`) | 0.6420 | `+0.0076` *(overfits macro vol.)* |
+
+![Elliptic Ablation](artifacts/elliptic/plots/elliptic_ablation.png)
+
+### Experiment 3 — Temporal Evaluation & Concept Drift (`t=35..49`)
+
+| Model | Early (`35–39`, 447 illicit) | Mid (`40–44`, 515 illicit) | Late (`45–49`, 121 illicit) |
+| :--- | :---: | :---: | :---: |
+| **LightGBM** | **0.9585 PR-AUC / 0.9236 F1** | **0.8075 PR-AUC / 0.7697 F1** | 0.0637 PR-AUC / 0.0247 F1 |
+| **Random Forest** | 0.9524 PR-AUC / 0.9023 F1 | 0.7962 PR-AUC / 0.7609 F1 | 0.0527 PR-AUC / 0.0226 F1 |
+| **XGBoost** | 0.8812 PR-AUC / 0.7911 F1 | 0.5841 PR-AUC / 0.6304 F1 | 0.0349 PR-AUC / 0.0000 F1 |
+| **GATv2** | 0.6288 PR-AUC / 0.5714 F1 | 0.5661 PR-AUC / 0.5509 F1 | 0.0520 PR-AUC / 0.0272 F1 |
+| **GCN** | 0.6196 PR-AUC / 0.5809 F1 | 0.5009 PR-AUC / 0.5069 F1 | **0.0665 PR-AUC / 0.0476 F1** |
+| **GraphSAGE** | 0.4851 PR-AUC / 0.5524 F1 | 0.5488 PR-AUC / 0.4988 F1 | 0.0564 PR-AUC / 0.0126 F1 |
+
+> All models experience a severe performance drop after the darknet market shutdown around **`t ≈ 43`**, proving why continuous retraining and temporal monitoring are essential in production AML.
+
+![Elliptic Temporal Drift](artifacts/elliptic/plots/elliptic_temporal_drift.png)
+
+### Experiment 4 — Class Imbalance Operating Points (`LightGBM`, Test `6.50%` Illicit)
+
+| Profile | Threshold | Precision | Recall | F1 | MCC | FP / 15,587 licit | TP / 1,083 illicit |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Precision-focused (`F0.5`) | 0.855 | **0.9450** | 0.7138 | **0.8133** | **0.8111** | **45** (`0.29%`) | 773 |
+| Balanced (`F1`) | 0.629 | 0.8340 | 0.7285 | 0.7777 | 0.7654 | 157 (`1.01%`) | 789 |
+| Recall-focused (`F2`) | 0.535 | 0.7873 | **0.7313** | 0.7583 | 0.7427 | 214 (`1.37%`) | **792** |
+
+![Elliptic Imbalance Thresholds](artifacts/elliptic/plots/elliptic_imbalance_thresholds.png)
+
+### Experiment 5 — Generalization Gap (Random Split vs. Future Temporal Split)
+
+| Model | Random PR-AUC | Temporal PR-AUC | Δ Drop | Random F1 | Temporal F1 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **LightGBM** | 0.9842 | 0.8000 | **-0.1842** | 0.9530 | 0.7777 |
+| **Random Forest** | 0.9778 | 0.7888 | **-0.1890** | 0.9373 | 0.7600 |
+| **XGBoost** | 0.9835 | 0.6420 | **-0.3415** | 0.9533 | 0.6286 |
+| **Logistic Regression** | 0.8046 | 0.2441 | **-0.5605** | 0.7984 | 0.3080 |
+
+Multi-seed stability across seeds `[7, 42, 123]` (temporal split):
+- **LightGBM:** PR-AUC **`0.7989 ± 0.0016`**, F1 **`0.7848 ± 0.0092`**
+- **XGBoost:** PR-AUC `0.7296 ± 0.0621`, F1 `0.6703 ± 0.0338`
+
+![Elliptic Generalization](artifacts/elliptic/plots/elliptic_generalization.png)
+
+### Experiment 6 — Scalability on Full 203,769-Node Elliptic Graph (`GraphSAGE`, CPU)
+
+| Inference Mode | p50 (ms) | p95 (ms) | p99 (ms) | Throughput (QPS) | p95 Speedup |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Full-Graph (FP32) | 605.758 | 746.167 | 898.598 | 1.6 | 1.00x |
+| **2-Hop Ego (FP32)** | **5.234** | **7.320** | **10.431** | **155.8** | **101.94x** |
+| **2-Hop Ego + LRU Cache** (`30%` hit) | **4.323** | **5.443** | **5.892** | **307.9** | **137.09x** |
+| Batch-256 Amortized | 5.906 | 6.239 | 6.266 | 174.7 | 119.59x |
+
+Near-constant `O(1)` 2-hop ego p95 latency across a **10x increase in graph size**:
+`20k` nodes (`7.69 ms` vs `76.86 ms` full) → `50k` (`8.07 ms` vs `235.75 ms`) → `100k` (`8.13 ms` vs `390.95 ms`) → **`203.8k` (`7.32 ms` vs `746.17 ms`)**.
+
+![Elliptic Scalability](artifacts/elliptic/plots/elliptic_scalability.png)
+
+Full auto-generated report: [artifacts/elliptic/elliptic_report.md](artifacts/elliptic/elliptic_report.md).
+
+Reproduce with:
+```bash
+python scripts/run_elliptic_experiments.py
+```
+
+---
+
+## Synthetic Multi-Entity Benchmark (Fraud Rings + Neo4j + GraphRAG)
 
 Dataset generated with `configs/default.yaml` (`seed=42`, CPU):
 - **3,000 accounts** (`221` fraudulent — **7.37%** account fraud rate)
