@@ -1,0 +1,72 @@
+project:
+  name: GraphShield
+  seed: 42
+  artifacts_dir: artifacts
+
+data:
+  n_accounts: 3000
+  n_devices: 1200
+  n_ips: 1000
+  n_merchants: 180
+  n_legit_txs: 16000
+  n_smurfing_rings: 12
+  n_cycle_rings: 10
+  n_layering_chains: 10
+  n_device_mule_clusters: 10
+  time_steps: 24
+  train_ratio: 0.60
+  val_ratio: 0.20
+  test_ratio: 0.20
+
+model:
+  hidden_dim: 64
+  num_layers: 3
+  dropout: 0.30
+  gat_heads: 4
+  loss: focal
+  focal_alpha: 0.75
+  focal_gamma: 2.0
+  lr: 0.005
+  weight_decay: 0.0005
+  epochs: 140
+  patience: 25
+
+baselines:
+  xgboost:
+    n_estimators: 350
+    max_depth: 5
+    learning_rate: 0.05
+    subsample: 0.85
+    colsample_bytree: 0.85
+  lightgbm:
+    n_estimators: 350
+    max_depth: 5
+    learning_rate: 0.05
+    num_leaves: 31
+    subsample: 0.85
+    colsample_bytree: 0.85
+
+neo4j:
+  uri: bolt://localhost:7687
+  user: neo4j
+  password: graphshield_password
+  database: neo4j
+  batch_size: 1000
+
+graphrag:
+  k_hops: 2
+  max_evidence_items: 12
+  max_subgraph_nodes: 80
+  llm_provider: none  # none | openai (auto-detected if OPENAI_API_KEY set)
+  llm_model: gpt-4o-mini
+
+serving:
+  fusion_weights:
+    gnn: 0.45
+    gbdt: 0.35
+    motif: 0.20
+  risk_tiers:
+    low: 30
+    medium: 60
+    high: 80
+  cache_size: 2048
